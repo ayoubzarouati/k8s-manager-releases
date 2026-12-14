@@ -15,8 +15,6 @@ curl -fsSL https://github.com/ayoubzarouati/k8s-manager-releases/releases/latest
 Ce dépôt contient les **fichiers de release signés** (voir *Releases*) et la
 documentation utilisateur ; le code source est privé. Questions et bugs : ouvrez une issue ici.
 
-(Si Node.js est déjà installé, `npm install -g @zarouati/k8s-manager && sudo env "PATH=$PATH" k8s-manager init` fonctionne aussi.)
-
 ---
 
 ## Sommaire
@@ -114,7 +112,7 @@ Chaque release contient :
 | RAM | 2 Gio minimum, 4 Gio recommandés |
 | Disque | 10 Gio libres |
 | Outils | `curl` (ou `wget`), `tar`, `gzip` — présents sur les images Ubuntu/Debian standard |
-| Node.js | **non requis** (installé de façon privée par `install.sh`) ; seule la méthode npm exige Node.js 20.17+ |
+| Node.js | **non requis** (installé de façon privée par `install.sh`) |
 | Accès | root / sudo |
 | Réseau | HTTPS sortant (github.com, nodejs.org, get.k3s.io, Docker Hub) ; ports 80 et 443 entrants |
 | Domaine (optionnel) | un enregistrement A/AAAA pointant vers le serveur, pour le HTTPS |
@@ -164,13 +162,6 @@ Vous préférez lire le script d'abord ?
 curl -fsSLO https://github.com/ayoubzarouati/k8s-manager-releases/releases/latest/download/install.sh
 less install.sh
 sudo bash install.sh
-```
-
-### 5.1b Alternative : npm (si Node.js 20.17+ est déjà installé)
-
-```bash
-npm install -g @zarouati/k8s-manager      # installe uniquement la CLI, n'exécute aucun script d'installation
-sudo env "PATH=$PATH" k8s-manager init    # env "PATH=$PATH" permet à sudo de trouver la commande
 ```
 
 ### 5.2 L'assistant de configuration
@@ -238,8 +229,6 @@ sudo k8s-manager init --existing-cluster --kubeconfig /root/.kube/config        
 sudo k8s-manager init --skip-kubernetes                                                 # dashboard seul
 k8s-manager init --dry-run --domain manager.example.com --email admin@example.com       # plan uniquement
 ```
-
-(Avec la méthode npm, préfixez par `sudo env "PATH=$PATH"` au lieu de `sudo`.)
 
 ### 5.5 DNS pour le HTTPS
 
@@ -561,7 +550,7 @@ Lancez `k8s-manager <commande> --help` pour toutes les options. Les commandes qu
 | `status [--json]` | Services, santé, version et URL |
 | `doctor [--json]` | Diagnostic complet avec corrections suggérées (code de sortie 1 en cas de problème) |
 | `update [version]` | Installer une autre release du dashboard (sauvegarde d'abord, rollback automatique si non sain) |
-| `upgrade [version] [--from-dir <dossier>]` | Mettre à jour la CLI (et son runtime Node.js) vers une nouvelle release, puis réappliquer. Utilise le `install.sh` signé pour une installation bootstrap, npm pour une installation npm |
+| `upgrade [version] [--from-dir <dossier>]` | Mettre à jour la CLI (et son runtime Node.js) vers une nouvelle release, puis réappliquer. Utilise le `install.sh` signé |
 | `backup [--list]` | Sauvegarder configuration, secrets, certificats et base de données |
 | `restore <id> [--skip-database]` | Restaurer une sauvegarde |
 | `admin reset-password <utilisateur>` | Récupération de compte (donne ADMIN, crée l'utilisateur s'il manque) |
@@ -683,13 +672,7 @@ sudo k8s-manager upgrade --force          # réapplique l'installation et le das
 À partir de la 1.3.1, la CLI remplace automatiquement l'ancienne URL par la nouvelle ;
 les serveurs qui utilisent un miroir (`--release-url`) le conservent.
 
-### 11.5 Installation faite avec npm au lieu d'install.sh
-
-```bash
-sudo env "PATH=$PATH" k8s-manager upgrade          # npm install -g, puis réapplication
-```
-
-### 11.6 Ce que fait `upgrade`
+### 11.5 Ce que fait `upgrade`
 
 1. Vérifie la signature du `install.sh` de la nouvelle release.
 2. L'exécute avec `--no-init` : installe le nouveau runtime Node.js et la nouvelle CLI (signature et sommes de contrôle vérifiées).
@@ -697,7 +680,7 @@ sudo env "PATH=$PATH" k8s-manager upgrade          # npm install -g, puis réapp
    services systemd et nginx, installe la nouvelle release du dashboard et redémarre les services.
 4. Vérifie la santé.
 
-### 11.7 Après la mise à jour
+### 11.6 Après la mise à jour
 
 ```bash
 k8s-manager --version        # nouvelle version
@@ -707,7 +690,7 @@ k8s-manager status           # Application : <nouvelle version>, Health : health
 Dans le navigateur, faites **Ctrl+F5** (Cmd+Maj+R sur macOS) pour charger la nouvelle
 interface. Vous restez connecté.
 
-### 11.8 Revenir en arrière
+### 11.7 Revenir en arrière
 
 * `update` revient **automatiquement** en arrière si le nouveau dashboard n'est pas sain.
 * Les 3 dernières releases du dashboard restent dans `/opt/k8s-manager/releases/` ; revenez à
@@ -719,14 +702,14 @@ interface. Vous restez connecté.
   sudo k8s-manager restore <id de sauvegarde>
   ```
 
-### 11.9 Problèmes de mise à jour
+### 11.8 Problèmes de mise à jour
 
 | Problème | Solution |
 |---|---|
 | "already installed" | Vous êtes déjà sur cette version ; ajoutez `--force` pour la réinstaller |
 | `404` / "not found" au téléchargement | Release non publiée, ou dépôt privé → voir §11.3 |
 | "checksum mismatch" / "signature verification FAILED" | Fichier corrompu ou modifié ; rien n'a été changé. Retéléchargez-le |
-| Dashboard non sain après la mise à jour | `sudo k8s-manager doctor`, `journalctl -u k8s-manager -n 100` ; revenez en arrière avec §11.8 |
+| Dashboard non sain après la mise à jour | `sudo k8s-manager doctor`, `journalctl -u k8s-manager -n 100` ; revenez en arrière avec §11.7 |
 | L'ancienne interface s'affiche encore | Videz le cache du navigateur (Ctrl+F5) |
 
 ## 12. Utilisateurs, rôles et sécurité
@@ -781,7 +764,7 @@ Commencez par `sudo k8s-manager doctor` — il vérifie chaque composant et prop
 
 | Problème | Solution |
 |---|---|
-| `k8s-manager: command not found` | Installation bootstrap : relancez `install.sh --no-init` pour recréer `/usr/local/bin/k8s-manager`. Installation npm avec sudo : utilisez `sudo env "PATH=$PATH" k8s-manager …` |
+| `k8s-manager: command not found` | Installation bootstrap : relancez `install.sh --no-init` pour recréer `/usr/local/bin/k8s-manager`. |
 | `install.sh` : "No terminal to confirm on" | Ajoutez `--yes` : `curl … \| sudo bash -s -- --yes` |
 | `install.sh` : erreur de checksum ou de signature | Le téléchargement est corrompu ou a été altéré ; rien n'a été installé. Réessayez et signalez-le si cela persiste |
 | Installation interrompue | Relancez `sudo k8s-manager install` — elle reprend |
@@ -803,7 +786,6 @@ sudo k8s-manager uninstall                       # supprime les services, garde 
 sudo k8s-manager uninstall --purge               # aussi configuration, secrets, base de données, logs
 sudo k8s-manager uninstall --purge --remove-backups
 sudo k8s-manager uninstall --remove-kubernetes   # aussi K3s (seulement si K8s Manager l'a installé) — détruit tous les workloads
-npm uninstall -g @zarouati/k8s-manager           # uniquement pour la méthode npm (uninstall supprime déjà les fichiers d'install.sh)
 ```
 
 ## 19. Limites connues
